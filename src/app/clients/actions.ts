@@ -56,7 +56,7 @@ export async function createClientCard(_previous: CardFormState, formData: FormD
 // звернення до моделі; роль перевіряє draftIntake. Картку створює лише createClientCard, коли людина натисне «Create
 // client card» (AC-INTAKE-03). Готову чернетку дія зберігає в client_drafts (ADR 0004): вона з'являється в списку
 // клієнтів з позначкою «Draft». Текст звернення не зберігається — лише поля чернетки.
-export async function requestIntakeDraft(text: string): Promise<IntakeDraftResponse> {
+export async function requestIntakeDraft(text: string, replaceDraftId?: string | null): Promise<IntakeDraftResponse> {
   const viewer = await requireViewer();
   // Обгортку з ключем (server-only) вантажимо лише тут: модуль дій імпортують і тести інших дій, а поза сервером
   // маркер server-only має кидати помилку (tests/ai-key.test.ts).
@@ -70,7 +70,8 @@ export async function requestIntakeDraft(text: string): Promise<IntakeDraftRespo
     options: { log: { requestId: crypto.randomUUID(), route: "/clients/new", primaryModel: PRODUCT_MODELS[0] } },
   });
   // Запис від імені користувача: RLS client_drafts_insert_staff і колонковий grant (міграція 20261201120000).
-  const saved = await saveIntakeDraft(response, viewer.supabase);
+  // Попередню чернетку цієї ж форми нова замінює (RLS client_drafts_delete_staff; довільний рядок у базу не йде).
+  const saved = await saveIntakeDraft(response, viewer.supabase, draftIdOrNull(replaceDraftId));
   if (saved.kind === "draft" && saved.draftId) revalidatePath("/clients");
   return saved;
 }

@@ -185,6 +185,23 @@ describe("запис чернетки (saveIntakeDraft — його виклик
     expect(response).toEqual({ kind: "draft", draft: clientTenDraft, draftId: null });
   });
 
+  it("AC-INTAKE-03: нова чернетка в тій самій формі замінює попередню — у списку не лишається дубля", async () => {
+    const OLD = "33333333-2222-4333-8444-555555555555";
+
+    const response = await saveIntakeDraft({ kind: "draft", draft: clientTenDraft }, draftStore(), OLD);
+
+    expect(response).toEqual({ kind: "draft", draft: clientTenDraft, draftId: DRAFT_ID });
+    expect(mocks.deleted).toEqual([{ table: "client_drafts", id: OLD }]);
+  });
+
+  it("AC-INTAKE-03: нову чернетку не збережено — попередня лишається (людина не втрачає обох)", async () => {
+    mocks.insertError = true;
+
+    await saveIntakeDraft({ kind: "draft", draft: clientTenDraft }, draftStore(), "33333333-2222-4333-8444-555555555555");
+
+    expect(mocks.deleted).toEqual([]);
+  });
+
   it("AC-INTAKE-09: відмова, недоступність чи заборона — нічого не зберігається", async () => {
     for (const kind of ["refused", "unavailable", "forbidden"] as const) {
       expect(await saveIntakeDraft({ kind, message: "…" }, draftStore())).toEqual({ kind, message: "…" });

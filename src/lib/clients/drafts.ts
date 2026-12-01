@@ -76,17 +76,28 @@ export function rowToCardForm(row: ClientDraftRow): CardForm {
 export interface DraftStore {
   from(table: "client_drafts"): {
     insert(row: ClientDraftInsert): { select(columns: "id"): { single(): PromiseLike<{ data: { id: string } | null }> } };
+    delete(): { eq(column: "id", value: string): PromiseLike<unknown> };
   };
 }
 
 /**
  * Готову чернетку (status ok або needs_info) записує в client_drafts і повертає з draftId (ADR 0004). Відмова,
  * недоступність чи заборона нічого не пишуть. Збій запису чернетку у формі не скасовує: draftId — null.
+ * `replaceDraftId` — чернетка, якою форма була заповнена досі: нова її замінює (у списку не лишається дубля), але
+ * лише після того, як нову збережено, — інакше людина втратила б і стару.
  */
-export async function saveIntakeDraft(response: IntakeDraftResponse, store: DraftStore): Promise<IntakeDraftResponse> {
+export async function saveIntakeDraft(
+  response: IntakeDraftResponse,
+  store: DraftStore,
+  replaceDraftId: string | null = null,
+): Promise<IntakeDraftResponse> {
   if (response.kind !== "draft") return response;
   const { data } = await store.from("client_drafts").insert(draftToRow(response.draft)).select("id").single();
-  return { ...response, draftId: data?.id ?? null };
+  const draftId = data?.id ?? null;
+  if (draftId && replaceDraftId && replaceDraftId !== draftId) {
+    await store.from("client_drafts").delete().eq("id", replaceDraftId);
+  }
+  return { ...response, draftId };
 }
 
 /** Назва чернетки в списку: ім'я клієнта або «Untitled draft». */

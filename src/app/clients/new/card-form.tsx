@@ -71,7 +71,8 @@ export function ClientCardForm({
   savedDraft,
 }: {
   today: string;
-  requestDraft: (text: string) => Promise<IntakeDraftResponse>;
+  /** replaceDraftId — чернетка, якою форма заповнена зараз: нова чернетка її замінює (ADR 0004). */
+  requestDraft: (text: string, replaceDraftId?: string | null) => Promise<IntakeDraftResponse>;
   /** Автозбережена чернетка зі списку клієнтів (ADR 0004): форма відкривається з її полями. */
   savedDraft?: { id: string; values: CardForm } | null;
 }) {
@@ -114,7 +115,7 @@ export function ClientCardForm({
   return (
     <Card className="max-w-2xl">
       <CardContent className="flex flex-col gap-6">
-        <IntakeDraftPanel requestDraft={requestDraft} onDraft={applyDraft} />
+        <IntakeDraftPanel requestDraft={(text) => requestDraft(text, draftId)} onDraft={applyDraft} />
         <hr className="border-border" />
         <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
           {draftId ? <input type="hidden" name="draft_id" value={draftId} /> : null}
