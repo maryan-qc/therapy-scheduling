@@ -24,7 +24,6 @@ const FLOORED: string[] = [
   "ai/prompts/draft",
   "clients/search",
   "holds/clients",
-  "holds/client-sessions", // прийоми клієнта в картці
   "holds/messages",
   "holds/schedule",
   "holds/status",
