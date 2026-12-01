@@ -33,7 +33,7 @@ async function loadDraft(
 // Нова картка клієнта з анкети — лише планувальник і адміністратор; терапевт бачить відмову без форми й без панелі
 // чернетки (AC-CARD-06, AC-INTAKE-09).
 // Ту саму перевірку робить і дія createClientCard: сторінка — лише зручність.
-// ?draft=<id> — продовжити автозбережену чернетку зі списку клієнтів (ADR 0003): форма відкривається з її полями;
+// ?draft=<id> — продовжити автозбережену чернетку зі списку клієнтів (ADR 0004): форма відкривається з її полями;
 // чернетку читає RLS client_drafts_select_staff, тож чужу роль чи неіснуючий id сторінка просто не знаходить.
 export default async function NewClientCardPage(props?: PageProps<"/clients/new">) {
   const viewer = await requireViewer();

@@ -42,7 +42,7 @@ export async function createClientCard(_previous: CardFormState, formData: FormD
   const { data, error } = await viewer.supabase.from("clients").insert(input.row).select("id").single();
   if (error || !data) return { errors: [cardErrorCode(error?.code, error?.message)], values };
 
-  // Картку створено з автозбереженої чернетки (ADR 0003) — чернетка своє відслужила: прибираємо її зі списку. Збій
+  // Картку створено з автозбереженої чернетки (ADR 0004) — чернетка своє відслужила: прибираємо її зі списку. Збій
   // видалення картку не скасовує: чернетка лишиться в списку з позначкою «Draft», її можна відкинути вручну.
   const draftId = draftIdOrNull(formData.get("draft_id"));
   if (draftId) await viewer.supabase.from("client_drafts").delete().eq("id", draftId);
@@ -54,7 +54,7 @@ export async function createClientCard(_previous: CardFormState, formData: FormD
 
 // Чернетка картки з тексту звернення (AC-INTAKE-01…09): вхід і роль — requireViewer (getClaims + profiles) ДО
 // звернення до моделі; роль перевіряє draftIntake. Картку створює лише createClientCard, коли людина натисне «Create
-// client card» (AC-INTAKE-03). Готову чернетку дія зберігає в client_drafts (ADR 0003): вона з'являється в списку
+// client card» (AC-INTAKE-03). Готову чернетку дія зберігає в client_drafts (ADR 0004): вона з'являється в списку
 // клієнтів з позначкою «Draft». Текст звернення не зберігається — лише поля чернетки.
 export async function requestIntakeDraft(text: string): Promise<IntakeDraftResponse> {
   const viewer = await requireViewer();
@@ -75,7 +75,7 @@ export async function requestIntakeDraft(text: string): Promise<IntakeDraftRespo
   return saved;
 }
 
-// Відкинути чернетку зі списку клієнтів (ADR 0003). Хто може — перевіряє RLS client_drafts_delete_staff: прямий
+// Відкинути чернетку зі списку клієнтів (ADR 0004). Хто може — перевіряє RLS client_drafts_delete_staff: прямий
 // виклик дії терапевтом нічого не видаляє.
 export async function discardClientDraft(formData: FormData): Promise<void> {
   const draftId = draftIdOrNull(formData.get("draft_id"));

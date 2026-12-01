@@ -154,7 +154,7 @@ export const mutants = [
     find: "      (holds.confirmed_at is not null or (holds.released_at is null and now() < holds.expires_at))\n      and exists (",
     replace: "      true\n      and exists (",
   },
-  // ── Автозбережені чернетки карток (ADR 0003): лише планувальник і адміністратор (AC-INTAKE-09) ──────────────────
+  // ── Автозбережені чернетки карток (ADR 0004): лише планувальник і адміністратор (AC-INTAKE-09) ──────────────────
   {
     id: "C17", kind: "sql", ac: "AC-INTAKE-09", file: CLIENT_DRAFTS, tests: [DRAFTS_DB],
     what: "політика client_drafts_select_staff послаблена до true: терапевт і користувач без ролі читають чернетки",

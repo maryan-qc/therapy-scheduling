@@ -72,7 +72,7 @@ export function ClientCardForm({
 }: {
   today: string;
   requestDraft: (text: string) => Promise<IntakeDraftResponse>;
-  /** Автозбережена чернетка зі списку клієнтів (ADR 0003): форма відкривається з її полями. */
+  /** Автозбережена чернетка зі списку клієнтів (ADR 0004): форма відкривається з її полями. */
   savedDraft?: { id: string; values: CardForm } | null;
 }) {
   const [state, formAction, pending] = useActionState(createClientCard, INITIAL);

@@ -12,7 +12,7 @@ import type { IntakeDraftResponse } from "@/lib/clients/intake-draft";
 
 export type Notice = { tone: "ok" | "attention"; message: string; saved?: boolean };
 
-/** Що показати після відповіді помічника: чернетка — її повідомлення (+ «Saved to Clients…», якщо її збережено, ADR 0003),
+/** Що показати після відповіді помічника: чернетка — її повідомлення (+ «Saved to Clients…», якщо її збережено, ADR 0004),
  *  відмова / недоступність / заборона — лише їхнє повідомлення. */
 export function draftNotice(response: IntakeDraftResponse): Notice {
   if (response.kind !== "draft") return { tone: "attention", message: response.message };
@@ -23,7 +23,7 @@ export function draftNotice(response: IntakeDraftResponse): Notice {
   };
 }
 type RequestDraft = (text: string) => Promise<IntakeDraftResponse>;
-/** draftId — id автозбереженої чернетки (ADR 0003) або null, якщо записати не вдалося. */
+/** draftId — id автозбереженої чернетки (ADR 0004) або null, якщо записати не вдалося. */
 type OnDraft = (draft: IntakeDraft, draftId: string | null) => void;
 
 // Запит чернетки: чернетка замінює всю форму (AC-INTAKE-01, 02, 04, 05), відмова, недоступність чи заборона — лише
@@ -58,7 +58,7 @@ export function IntakeNotice({ notice }: { notice: Notice }) {
 
 // Панель «чернетка з тексту звернення» (openspec/specs/intake-draft). Стоїть поза <form> картки: текст звернення не
 // йде в createClientCard і ніде не зберігається. Чернетка заповнює форму (onDraft) і автоматично зберігається в списку
-// клієнтів з позначкою «Draft» (ADR 0003); картку створює людина кнопкою «Create client card» (AC-INTAKE-03). Дія — пропом, як action у InsuranceSection: тести не мокають модулі.
+// клієнтів з позначкою «Draft» (ADR 0004); картку створює людина кнопкою «Create client card» (AC-INTAKE-03). Дія — пропом, як action у InsuranceSection: тести не мокають модулі.
 export function IntakeDraftPanel({ requestDraft, onDraft }: { requestDraft: RequestDraft; onDraft: OnDraft }) {
   const [text, setText] = useState("");
   const { notice, pending, draft } = useIntakeDraft(requestDraft, onDraft);

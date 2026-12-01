@@ -11,7 +11,7 @@ const CLIENT_TEN_REQUEST =
   "Hi, my name is Client Ten, I was born on May 14, 1990. I'd like individual sessions in English. My email is client10@example.test.";
 const NOT_A_CLIENT_REQUEST = "Can you recommend a good book about anxiety?";
 const DRAFT_READY = "Draft ready. Check the fields and create the card.";
-// Не з AC PM: рішення власника продукту про автозбереження чернетки (ADR 0003).
+// Не з AC PM: рішення власника продукту про автозбереження чернетки (ADR 0004).
 const DRAFT_SAVED = "Saved to Clients as a draft until you create the card or discard it.";
 const DRAFT_REFUSED =
   "This text can't be used to draft a client card. Paste the client's request or fill in the form manually.";
@@ -38,7 +38,7 @@ test.describe("чернетка картки з тексту звернення 
     "AC-INTAKE-03: scheduler1 не створює картку з чернетки за текстом AC-INTAKE-01 — «Client Ten» у списку клієнтів лише як чернетка «Draft», картки немає",
     { tag: ["@uat"], annotation: { type: "ac", description: "AC-INTAKE-03" } },
     async ({ page }) => {
-      // Чернетки «Client Ten» з попередніх прогонів відкидаємо, щоб «Дано» починалося з чистого списку (ADR 0003).
+      // Чернетки «Client Ten» з попередніх прогонів відкидаємо, щоб «Дано» починалося з чистого списку (ADR 0004).
       const clientTenDrafts = () => page.getByTestId("client-draft-row").filter({ hasText: "Client Ten" });
       const discardClientTenDrafts = async () => {
         await page.goto("/clients");
@@ -74,7 +74,7 @@ test.describe("чернетка картки з тексту звернення 
         page,
         {
           clause:
-            "картки «Client Ten» немає: картку створює лише сам планувальник, коли зберігає форму; у списку — лише автозбережена чернетка з позначкою «Draft» (ADR 0003).",
+            "картки «Client Ten» немає: картку створює лише сам планувальник, коли зберігає форму; у списку — лише автозбережена чернетка з позначкою «Draft» (ADR 0004).",
           visible: ["список клієнтів «Clients» у scheduler1", "рядок «Client Ten» з позначкою «Draft», «Continue» і «Discard»"],
           hidden: [
             "перед тим чернетку заповнено: «Draft ready. Check the fields and create the card.», Client type «Adult», Name «Client Ten», Date of birth 1990-05-14, Session language «English», Email client10@example.test (перевірки кроку «Дано»)",

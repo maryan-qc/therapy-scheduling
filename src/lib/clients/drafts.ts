@@ -1,4 +1,4 @@
-// Чернетки карток клієнтів (ADR 0003, міграція 20261201120000_client_drafts.sql): чернетка з тексту звернення
+// Чернетки карток клієнтів (ADR 0004, міграція 20261201120000_client_drafts.sql): чернетка з тексту звернення
 // зберігається автоматично й видна в списку клієнтів з позначкою «Draft», доки людина не створить з неї картку
 // («Create client card» — ті самі перевірки, що й без чернетки) або не відкине її. Текст звернення не зберігається —
 // лише поля чернетки. Тут — чисті перетворення без мережі й бази; запис і читання — у src/app/clients/.
@@ -80,7 +80,7 @@ export interface DraftStore {
 }
 
 /**
- * Готову чернетку (status ok або needs_info) записує в client_drafts і повертає з draftId (ADR 0003). Відмова,
+ * Готову чернетку (status ok або needs_info) записує в client_drafts і повертає з draftId (ADR 0004). Відмова,
  * недоступність чи заборона нічого не пишуть. Збій запису чернетку у формі не скасовує: draftId — null.
  */
 export async function saveIntakeDraft(response: IntakeDraftResponse, store: DraftStore): Promise<IntakeDraftResponse> {

@@ -70,7 +70,7 @@ function ClientRow({ client }: { client: ClientCardRow }) {
   );
 }
 
-/** Рядок чернетки (ADR 0003): над картками, з позначкою «Draft»; відкрити — форма нової картки з цією чернеткою. */
+/** Рядок чернетки (ADR 0004): над картками, з позначкою «Draft»; відкрити — форма нової картки з цією чернеткою. */
 function DraftRow({ draft }: { draft: ClientDraftRow }) {
   const child = draft.client_type === "child";
   return (
@@ -132,7 +132,7 @@ function DraftRow({ draft }: { draft: ClientDraftRow }) {
 // Картки клієнтів: планувальник і адміністратор бачать усі (AC-CARD-10), терапевт — лише своїх клієнтів з усіма даними
 // анкети (AC-CARD-04, AC-CARD-08, AC-CARD-14) або порожній стан (AC-CARD-09; для персоналу — AC-CARD-15). Рядки фільтрує RLS (clients_select), не сторінка.
 // Планувальник і адміністратор бачать ще й автозбережені чернетки з тексту звернення — угорі, з позначкою «Draft»
-// (ADR 0003); терапевт чернеток не бачить (RLS client_drafts_select_staff, і сторінка їх для нього не запитує).
+// (ADR 0004); терапевт чернеток не бачить (RLS client_drafts_select_staff, і сторінка їх для нього не запитує).
 export default async function ClientsPage(props?: PageProps<"/clients">) {
   const viewer = await requireViewer();
   const staff = isStaff(viewer.role);
