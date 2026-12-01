@@ -74,16 +74,36 @@ function ClientRow({ client }: { client: ClientCardRow }) {
 function DraftRow({ draft }: { draft: ClientDraftRow }) {
   const child = draft.client_type === "child";
   return (
-    <TableRow data-testid="client-draft-row" className="bg-muted/40 hover:bg-muted/60">
+    <TableRow data-testid="client-draft-row" className="bg-muted/40 align-top hover:bg-muted/60">
       <TableCell>
-        <div className="flex flex-wrap items-center gap-2">
-          <Link
-            href={`/clients/new?draft=${draft.id}`}
-            className="font-medium italic underline-offset-3 hover:underline"
-          >
-            {draftTitle(draft)}
-          </Link>
-          <DraftBadge />
+        {/* Дії — під назвою, а не окремою колонкою: ширина таблиці та сама, що й без чернеток (без горизонтальної
+            прокрутки й обрізаних кнопок на ширині 1280). */}
+        <div className="flex flex-col items-start gap-1.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href={`/clients/new?draft=${draft.id}`}
+              className="font-medium italic underline-offset-3 hover:underline"
+            >
+              {draftTitle(draft)}
+            </Link>
+            <DraftBadge />
+          </div>
+          <div className="flex items-center gap-1">
+            <Link href={`/clients/new?draft=${draft.id}`} className={buttonVariants({ variant: "outline", size: "xs" })}>
+              Continue
+            </Link>
+            <form action={discardClientDraft}>
+              <input type="hidden" name="draft_id" value={draft.id} />
+              <SubmitButton
+                variant="ghost"
+                size="xs"
+                icon={<Trash2Icon aria-hidden="true" data-icon="inline-start" />}
+                aria-label={`Discard draft ${draftTitle(draft)}`}
+              >
+                Discard
+              </SubmitButton>
+            </form>
+          </div>
         </div>
       </TableCell>
       <TableCell>
@@ -97,33 +117,15 @@ function DraftRow({ draft }: { draft: ClientDraftRow }) {
       </TableCell>
       <TableCell>{child ? <span className="text-muted-foreground">—</span> : <Value>{draft.email}</Value>}</TableCell>
       <TableCell>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          {child ? (
-            <Value>
-              {draft.guardian_name || draft.guardian_email
-                ? `${draft.guardian_name ?? NOT_PROVIDED} (${draft.guardian_email ?? NOT_PROVIDED})`
-                : null}
-            </Value>
-          ) : (
-            <span className="text-muted-foreground">—</span>
-          )}
-          <div className="flex items-center gap-1">
-            <Link href={`/clients/new?draft=${draft.id}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
-              Continue
-            </Link>
-            <form action={discardClientDraft}>
-              <input type="hidden" name="draft_id" value={draft.id} />
-              <SubmitButton
-                variant="ghost"
-                size="sm"
-                icon={<Trash2Icon aria-hidden="true" data-icon="inline-start" />}
-                aria-label={`Discard draft ${draftTitle(draft)}`}
-              >
-                Discard
-              </SubmitButton>
-            </form>
-          </div>
-        </div>
+        {child ? (
+          <Value>
+            {draft.guardian_name || draft.guardian_email
+              ? `${draft.guardian_name ?? NOT_PROVIDED} (${draft.guardian_email ?? NOT_PROVIDED})`
+              : null}
+          </Value>
+        ) : (
+          <span className="text-muted-foreground">—</span>
+        )}
       </TableCell>
     </TableRow>
   );
