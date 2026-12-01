@@ -68,18 +68,24 @@ function Field({ id, label, error, children }: { id: string; label: string; erro
 // перевіряє сервер (validateClientCard, AC-CARD-12).
 export function ClientCardForm({
   requestDraft,
+  savedDraft,
 }: {
   today: string;
   requestDraft: (text: string) => Promise<IntakeDraftResponse>;
+  /** Автозбережена чернетка зі списку клієнтів (ADR 0003): форма відкривається з її полями. */
+  savedDraft?: { id: string; values: CardForm } | null;
 }) {
   const [state, formAction, pending] = useActionState(createClientCard, INITIAL);
-  const [values, setValues] = useState<CardForm>(EMPTY_CARD_FORM);
+  const [values, setValues] = useState<CardForm>(savedDraft?.values ?? EMPTY_CARD_FORM);
+  // id чернетки, з якої заповнено форму: «Create client card» прибирає її зі списку після створення картки.
+  const [draftId, setDraftId] = useState<string | null>(savedDraft?.id ?? null);
   // Помилки попереднього «Create client card» не стосуються нових значень із чернетки: ховаємо їх, доки людина
   // не збереже форму знову (новий результат дії — новий об'єкт state, і його помилки знову видно).
   const [draftAppliedOver, setDraftAppliedOver] = useState<CardFormState | null>(null);
   const errors = state === draftAppliedOver ? [] : state.errors;
-  const applyDraft = (draft: IntakeDraft) => {
+  const applyDraft = (draft: IntakeDraft, savedId: string | null) => {
     setValues(draftToCardForm(draft));
+    setDraftId(savedId);
     setDraftAppliedOver(state);
   };
 
@@ -111,6 +117,7 @@ export function ClientCardForm({
         <IntakeDraftPanel requestDraft={requestDraft} onDraft={applyDraft} />
         <hr className="border-border" />
         <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
+          {draftId ? <input type="hidden" name="draft_id" value={draftId} /> : null}
           {formErrors.length > 0 ? (
             <Alert variant="destructive">
               <CircleAlertIcon strokeWidth={1.5} aria-hidden="true" />

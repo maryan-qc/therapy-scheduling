@@ -25,6 +25,8 @@ const HOLD_CONFIRM = "supabase/migrations/20261021160000_hold_and_confirm.sql";
 const HOLD_CONFIRM_DB = "tests/db/hold-confirm.test.ts";
 const ACTIVE_HOLDS = "supabase/migrations/20261023084029_therapist_sees_active_holds_only.sql";
 const VISIBILITY_DB = "tests/db/therapist-visibility.test.ts";
+const CLIENT_DRAFTS = "supabase/migrations/20261201120000_client_drafts.sql";
+const DRAFTS_DB = "tests/db/client-drafts.test.ts";
 const CARD_TS = "src/lib/clients/card.ts";
 const CARD_UNIT = "tests/clients/card.test.ts";
 
@@ -151,6 +153,25 @@ export const mutants = [
     what: "політика holds_select без умови «підтверджене або активне»: терапевт бачить прострочені й звільнені утримання своїх слотів",
     find: "      (holds.confirmed_at is not null or (holds.released_at is null and now() < holds.expires_at))\n      and exists (",
     replace: "      true\n      and exists (",
+  },
+  // ── Автозбережені чернетки карток (ADR 0003): лише планувальник і адміністратор (AC-INTAKE-09) ──────────────────
+  {
+    id: "C17", kind: "sql", ac: "AC-INTAKE-09", file: CLIENT_DRAFTS, tests: [DRAFTS_DB],
+    what: "політика client_drafts_select_staff послаблена до true: терапевт і користувач без ролі читають чернетки",
+    find: "  for select\n  to authenticated\n  using ((select private.is_staff()));",
+    replace: "  for select\n  to authenticated\n  using (true);",
+  },
+  {
+    id: "C18", kind: "sql", ac: "AC-INTAKE-09", file: CLIENT_DRAFTS, tests: [DRAFTS_DB],
+    what: "політика client_drafts_insert_staff без перевірки ролі: терапевт створює чернетки напряму через Data API",
+    find: "  with check ((select private.is_staff()) and created_by = (select auth.uid()));",
+    replace: "  with check (created_by = (select auth.uid()));",
+  },
+  {
+    id: "C19", kind: "sql", ac: "AC-INTAKE-09", file: CLIENT_DRAFTS, tests: [DRAFTS_DB],
+    what: "політика client_drafts_delete_staff послаблена до true: терапевт відкидає чужі чернетки",
+    find: "  for delete\n  to authenticated\n  using ((select private.is_staff()));",
+    replace: "  for delete\n  to authenticated\n  using (true);",
   },
 ];
 

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { cardErrorCode, cardRoleError, validateClientCard, type CardErrorCode, type CardForm } from "@/lib/clients/card";
+import { draftIdOrNull, saveIntakeDraft } from "@/lib/clients/drafts";
 import { insuranceResult } from "@/lib/clients/insurance";
 import { PRODUCT_MODELS } from "@/lib/ai/models";
 import { draftIntake, type IntakeDraftResponse } from "@/lib/clients/intake-draft";
@@ -41,20 +42,26 @@ export async function createClientCard(_previous: CardFormState, formData: FormD
   const { data, error } = await viewer.supabase.from("clients").insert(input.row).select("id").single();
   if (error || !data) return { errors: [cardErrorCode(error?.code, error?.message)], values };
 
+  // Картку створено з автозбереженої чернетки (ADR 0003) — чернетка своє відслужила: прибираємо її зі списку. Збій
+  // видалення картку не скасовує: чернетка лишиться в списку з позначкою «Draft», її можна відкинути вручну.
+  const draftId = draftIdOrNull(formData.get("draft_id"));
+  if (draftId) await viewer.supabase.from("client_drafts").delete().eq("id", draftId);
+
   revalidatePath("/clients");
   revalidatePath("/slots");
   redirect(`/clients/${data.id}?ok=created`);
 }
 
 // Чернетка картки з тексту звернення (AC-INTAKE-01…09): вхід і роль — requireViewer (getClaims + profiles) ДО
-// звернення до моделі; роль перевіряє draftIntake. Дія нічого не пише й текст не зберігає: картку створює лише
-// createClientCard, коли людина натисне «Create client card» (AC-INTAKE-03).
+// звернення до моделі; роль перевіряє draftIntake. Картку створює лише createClientCard, коли людина натисне «Create
+// client card» (AC-INTAKE-03). Готову чернетку дія зберігає в client_drafts (ADR 0003): вона з'являється в списку
+// клієнтів з позначкою «Draft». Текст звернення не зберігається — лише поля чернетки.
 export async function requestIntakeDraft(text: string): Promise<IntakeDraftResponse> {
   const viewer = await requireViewer();
   // Обгортку з ключем (server-only) вантажимо лише тут: модуль дій імпортують і тести інших дій, а поза сервером
   // маркер server-only має кидати помилку (tests/ai-key.test.ts).
   const { productModel } = await import("@/lib/ai/openrouter");
-  return draftIntake({
+  const response = await draftIntake({
     role: viewer.role,
     text: typeof text === "string" ? text : "",
     model: productModel(),
@@ -62,6 +69,21 @@ export async function requestIntakeDraft(text: string): Promise<IntakeDraftRespo
     // WS11 B: один рядок llm.call на виклик моделі — без тексту звернення (src/lib/ai/llm-log.ts).
     options: { log: { requestId: crypto.randomUUID(), route: "/clients/new", primaryModel: PRODUCT_MODELS[0] } },
   });
+  // Запис від імені користувача: RLS client_drafts_insert_staff і колонковий grant (міграція 20261201120000).
+  const saved = await saveIntakeDraft(response, viewer.supabase);
+  if (saved.kind === "draft" && saved.draftId) revalidatePath("/clients");
+  return saved;
+}
+
+// Відкинути чернетку зі списку клієнтів (ADR 0003). Хто може — перевіряє RLS client_drafts_delete_staff: прямий
+// виклик дії терапевтом нічого не видаляє.
+export async function discardClientDraft(formData: FormData): Promise<void> {
+  const draftId = draftIdOrNull(formData.get("draft_id"));
+  if (!draftId) redirect("/clients");
+  const viewer = await requireViewer();
+  await viewer.supabase.from("client_drafts").delete().eq("id", draftId);
+  revalidatePath("/clients");
+  redirect("/clients?ok=draft-discarded");
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

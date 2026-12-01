@@ -11,6 +11,8 @@ const CLIENT_TEN_REQUEST =
   "Hi, my name is Client Ten, I was born on May 14, 1990. I'd like individual sessions in English. My email is client10@example.test.";
 const NOT_A_CLIENT_REQUEST = "Can you recommend a good book about anxiety?";
 const DRAFT_READY = "Draft ready. Check the fields and create the card.";
+// Не з AC PM: рішення власника продукту про автозбереження чернетки (ADR 0003).
+const DRAFT_SAVED = "Saved to Clients as a draft until you create the card or discard it.";
 const DRAFT_REFUSED =
   "This text can't be used to draft a client card. Paste the client's request or fill in the form manually.";
 
@@ -33,12 +35,22 @@ test.describe("чернетка картки з тексту звернення 
   test.use({ storageState: "playwright/.auth/scheduler.json" });
 
   test(
-    "AC-INTAKE-03: scheduler1 не створює картку з чернетки за текстом AC-INTAKE-01 — у списку клієнтів картки «Client Ten» немає",
+    "AC-INTAKE-03: scheduler1 не створює картку з чернетки за текстом AC-INTAKE-01 — «Client Ten» у списку клієнтів лише як чернетка «Draft», картки немає",
     { tag: ["@uat"], annotation: { type: "ac", description: "AC-INTAKE-03" } },
     async ({ page }) => {
-      await given("чернетку за текстом з AC-INTAKE-01 заповнено у формі нової картки", async () => {
-        // Дано з AC-INTAKE-01: клієнта з email client10@example.test ще немає.
+      // Чернетки «Client Ten» з попередніх прогонів відкидаємо, щоб «Дано» починалося з чистого списку (ADR 0003).
+      const clientTenDrafts = () => page.getByTestId("client-draft-row").filter({ hasText: "Client Ten" });
+      const discardClientTenDrafts = async () => {
         await page.goto("/clients");
+        while ((await clientTenDrafts().count()) > 0) {
+          await clientTenDrafts().first().getByRole("button", { name: /Discard draft/ }).click();
+          await expect(page.getByRole("status").filter({ hasText: "Draft discarded." })).toBeVisible();
+        }
+      };
+
+      await given("чернетку за текстом з AC-INTAKE-01 заповнено у формі нової картки", async () => {
+        await discardClientTenDrafts();
+        // Дано з AC-INTAKE-01: клієнта з email client10@example.test ще немає.
         await expect(page.getByRole("heading", { name: "Clients", exact: true })).toBeVisible();
         await expect(page.getByRole("link", { name: "Client Ten", exact: true })).toHaveCount(0);
         await expect(page.getByRole("main")).not.toContainText("client10@example.test");
@@ -46,6 +58,7 @@ test.describe("чернетка картки з тексту звернення 
         await page.goto("/clients/new");
         await requestDraft(page, CLIENT_TEN_REQUEST);
         await expect(draftMessage(page, DRAFT_READY)).toHaveText(DRAFT_READY, { timeout: ASSISTANT_TIMEOUT });
+        await expect(page.getByTestId("draft-saved")).toHaveText(DRAFT_SAVED);
         await expect(page.getByLabel("Client type")).toHaveValue("adult");
         await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Client Ten");
         await expect(page.getByLabel("Date of birth")).toHaveValue("1990-05-14");
@@ -61,24 +74,30 @@ test.describe("чернетка картки з тексту звернення 
         page,
         {
           clause:
-            "картки «Client Ten» у списку немає: картку створює лише сам планувальник, коли зберігає форму.",
-          visible: ["список клієнтів «Clients» у scheduler1", "у списку немає картки «Client Ten»"],
+            "картки «Client Ten» немає: картку створює лише сам планувальник, коли зберігає форму; у списку — лише автозбережена чернетка з позначкою «Draft» (ADR 0003).",
+          visible: ["список клієнтів «Clients» у scheduler1", "рядок «Client Ten» з позначкою «Draft», «Continue» і «Discard»"],
           hidden: [
             "перед тим чернетку заповнено: «Draft ready. Check the fields and create the card.», Client type «Adult», Name «Client Ten», Date of birth 1990-05-14, Session language «English», Email client10@example.test (перевірки кроку «Дано»)",
-            "картки «Client Ten» і адреси client10@example.test немає в усьому списку, а не лише на кадрі",
+            "серед карток (рядки client-row) «Client Ten» немає, і посилання на сторінку картки /clients/<id> для нього немає",
           ],
-          // /clients — довгий список без пошуку, а «Client Ten» за абеткою був би нижче видимої частини: кадр на всю
-          // сторінку, щоб відсутність було видно (UAT 2026-11-15: R3, агент не бачив цього місця списку).
           fullPage: true,
         },
         async () => {
           await expect(page).toHaveURL((url) => url.pathname === "/clients");
           await expect(page.getByRole("heading", { name: "Clients", exact: true })).toBeVisible();
-          await expect(page.getByRole("link", { name: "Client Ten", exact: true })).toHaveCount(0);
-          await expect(page.getByRole("main")).not.toContainText("Client Ten");
-          await expect(page.getByRole("main")).not.toContainText("client10@example.test");
+          await expect(clientTenDrafts()).toHaveCount(1);
+          await expect(clientTenDrafts().getByTestId("draft-badge")).toHaveText("Draft");
+          await expect(clientTenDrafts().getByRole("link", { name: "Client Ten", exact: true })).toHaveAttribute(
+            "href",
+            /^\/clients\/new\?draft=/,
+          );
+          await expect(page.getByTestId("client-row").filter({ hasText: "Client Ten" })).toHaveCount(0);
         },
       );
+
+      // Прибираємо за собою: чернетка тесту не лишається в списку проду.
+      await discardClientTenDrafts();
+      await expect(clientTenDrafts()).toHaveCount(0);
     },
   );
 

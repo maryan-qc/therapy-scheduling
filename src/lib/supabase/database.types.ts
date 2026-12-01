@@ -130,6 +130,45 @@ export type Database = {
         };
         Relationships: [];
       };
+      client_drafts: {
+        Row: {
+          id: string;
+          client_type: string | null;
+          name: string | null;
+          date_of_birth: string | null;
+          session_language: string | null;
+          email: string | null;
+          guardian_name: string | null;
+          guardian_email: string | null;
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          client_type?: string | null;
+          name?: string | null;
+          date_of_birth?: string | null;
+          session_language?: string | null;
+          email?: string | null;
+          guardian_name?: string | null;
+          guardian_email?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          client_type?: string | null;
+          name?: string | null;
+          date_of_birth?: string | null;
+          session_language?: string | null;
+          email?: string | null;
+          guardian_name?: string | null;
+          guardian_email?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       holds: {
         Row: {
           id: string;

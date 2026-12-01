@@ -10,7 +10,9 @@ import { CARD_MESSAGES, cardRoleError } from "./card";
 import { ASSISTANT_UNAVAILABLE, DRAFT_REFUSED, finalizeDraft, hasAssistantInstructions, type IntakeDraft } from "./intake";
 
 export type IntakeDraftResponse =
-  | { kind: "draft"; draft: IntakeDraft } // status ok або needs_info — форма замінюється чернеткою
+  // status ok або needs_info — форма замінюється чернеткою. draftId — id збереженої чернетки (ADR 0003; ставить дія
+  // requestIntakeDraft після запису в client_drafts; null — записати не вдалося, форма працює як без чернетки).
+  | { kind: "draft"; draft: IntakeDraft; draftId?: string | null }
   | { kind: "refused" | "unavailable" | "forbidden"; message: string }; // форма не змінюється
 
 export async function draftIntake(args: {

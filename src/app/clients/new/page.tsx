@@ -1,6 +1,16 @@
+import { FilePenLineIcon } from "lucide-react";
 import { ActionAlerts } from "@/app/_components/action-alerts";
 import { Nav } from "@/app/_components/nav";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { CARD_MESSAGES, cardRoleError } from "@/lib/clients/card";
+import {
+  CLIENT_DRAFT_COLUMNS,
+  CONTINUING_DRAFT,
+  CONTINUING_DRAFT_HINT,
+  draftIdOrNull,
+  rowToCardForm,
+  type ClientDraftRow,
+} from "@/lib/clients/drafts";
 import { practiceDate } from "@/lib/holds/time";
 import { requireViewer } from "@/lib/supabase/viewer";
 import { requestIntakeDraft } from "../actions";
@@ -9,9 +19,22 @@ import { ClientCardForm } from "./card-form";
 // Нова картка клієнта з анкети — лише планувальник і адміністратор; терапевт бачить відмову без форми й без панелі
 // чернетки (AC-CARD-06, AC-INTAKE-09).
 // Ту саму перевірку робить і дія createClientCard: сторінка — лише зручність.
-export default async function NewClientCardPage() {
+// ?draft=<id> — продовжити автозбережену чернетку зі списку клієнтів (ADR 0003): форма відкривається з її полями;
+// чернетку читає RLS client_drafts_select_staff, тож чужу роль чи неіснуючий id сторінка просто не знаходить.
+export default async function NewClientCardPage(props?: PageProps<"/clients/new">) {
   const viewer = await requireViewer();
   const forbidden = cardRoleError(viewer.role);
+  const query = (await props?.searchParams) ?? {};
+  const draftId = forbidden ? null : draftIdOrNull(query.draft);
+  const draft = draftId
+    ? (
+        await viewer.supabase
+          .from("client_drafts")
+          .select(CLIENT_DRAFT_COLUMNS)
+          .eq("id", draftId)
+          .maybeSingle<ClientDraftRow>()
+      ).data
+    : null;
 
   return (
     <>
@@ -21,7 +44,21 @@ export default async function NewClientCardPage() {
         {forbidden ? (
           <ActionAlerts error={CARD_MESSAGES[forbidden]} />
         ) : (
-          <ClientCardForm today={practiceDate(new Date())} requestDraft={requestIntakeDraft} />
+          <>
+            {draft ? (
+              <Alert role="status" className="max-w-2xl" data-testid="continuing-draft">
+                <FilePenLineIcon strokeWidth={1.5} aria-hidden="true" />
+                <AlertTitle>{CONTINUING_DRAFT}</AlertTitle>
+                <AlertDescription>{CONTINUING_DRAFT_HINT}</AlertDescription>
+              </Alert>
+            ) : null}
+            <ClientCardForm
+              key={draft?.id ?? "new"}
+              today={practiceDate(new Date())}
+              requestDraft={requestIntakeDraft}
+              savedDraft={draft ? { id: draft.id, values: rowToCardForm(draft) } : null}
+            />
+          </>
         )}
       </main>
     </>
