@@ -37,14 +37,15 @@ function SessionList({
         <Card className="gap-0 py-0">
           <Table>
             <TableHeader>
+              {/* Однакові ширини перших колонок вирівнюють Upcoming і Past одна під одною, як дні в розкладі терапевта. */}
               <TableRow>
-                <TableHead>Date</TableHead>
-                <TableHead>Time</TableHead>
-                <TableHead>Duration</TableHead>
-                <TableHead>Therapist</TableHead>
+                <TableHead className="w-32">Date</TableHead>
+                <TableHead className="w-36">Time</TableHead>
+                <TableHead className="w-28">Duration</TableHead>
+                <TableHead className={upcoming ? "w-48" : undefined}>Therapist</TableHead>
                 {upcoming ? (
                   <>
-                    <TableHead>Status</TableHead>
+                    <TableHead className="w-36">Status</TableHead>
                     <TableHead>Held until</TableHead>
                   </>
                 ) : null}
