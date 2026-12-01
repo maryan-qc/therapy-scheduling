@@ -13,7 +13,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { CONFIRM_MESSAGES } from "@/lib/holds/messages";
 import { buildHoldsList } from "@/lib/holds/schedule";
 import { formatPracticeDateTime } from "@/lib/holds/time";
-import { staffPageError, type ClientRow, type HoldRow, type SlotRow, type TherapistRow } from "@/lib/holds/types";
+import { splitHoldRows, staffPageError, type ClientRow, type TherapistRow } from "@/lib/holds/types";
 import { allRows } from "@/lib/supabase/all-rows";
 import { requireViewer } from "@/lib/supabase/viewer";
 
@@ -63,16 +63,7 @@ export default async function HoldsPage({ searchParams }: PageProps<"/holds">) {
     ),
     allRows((from, to) => viewer.supabase.from("therapists").select("id, name, email").order("id").range(from, to)),
   ]);
-  const holds: HoldRow[] = rows.map((row) => ({
-    id: row.id,
-    slot_id: row.slot_id,
-    client_id: row.client_id,
-    created_at: row.created_at,
-    expires_at: row.expires_at,
-    confirmed_at: row.confirmed_at,
-    released_at: row.released_at,
-  }));
-  const slots: SlotRow[] = rows.map((row) => row.slots);
+  const { holds, slots } = splitHoldRows(rows);
   const clients: ClientRow[] = clientRows;
   const therapists: TherapistRow[] = therapistRows;
 

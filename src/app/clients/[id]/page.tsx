@@ -13,10 +13,40 @@ import {
   type ClientCardRow,
 } from "@/lib/clients/card";
 import { INSURANCE_MESSAGES, INSURANCE_SAVED, type InsuranceErrorCode } from "@/lib/clients/insurance";
-import { isStaff } from "@/lib/holds/types";
+import { buildClientSessions, type ClientSessions } from "@/lib/holds/client-sessions";
+import { isStaff, splitHoldRows } from "@/lib/holds/types";
+import { allRows } from "@/lib/supabase/all-rows";
 import { requireViewer } from "@/lib/supabase/viewer";
 import { setInsuranceStatus } from "@/app/clients/actions";
+import { ClientSessionsSection } from "./client-sessions";
 import { InsuranceSection } from "./insurance-section";
+
+type Supabase = Awaited<ReturnType<typeof requireViewer>>["supabase"];
+
+/**
+ * Прийоми клієнта: його утримання разом зі слотами й імена терапевтів — під тим самим RLS, що й картка. Планувальник
+ * і адміністратор отримують усі утримання клієнта, терапевт — лише підтверджені й ще активні на своїх слотах (holds_select)
+ * і лише свій рядок терапевта. Звільнені утримання — не прийоми, їх не читаємо.
+ */
+async function readSessions(supabase: Supabase, clientId: string, now: Date): Promise<ClientSessions> {
+  const [rows, therapists] = await Promise.all([
+    allRows((from, to) =>
+      supabase
+        .from("holds")
+        .select(
+          "id, slot_id, client_id, created_at, expires_at, confirmed_at, released_at, slots!inner(id, therapist_id, starts_at, ends_at)",
+        )
+        .eq("client_id", clientId)
+        .is("released_at", null)
+        .order("created_at")
+        .order("id")
+        .range(from, to),
+    ),
+    allRows((from, to) => supabase.from("therapists").select("id, name").order("id").range(from, to)),
+  ]);
+  const { holds, slots } = splitHoldRows(rows);
+  return buildClientSessions(holds, slots, therapists, now);
+}
 
 // Результат дії з адреси (?ok=): тексти — з AC.
 const OK_MESSAGES: Record<string, string> = { created: "Client created.", insurance: INSURANCE_SAVED };
@@ -45,6 +75,8 @@ export default async function ClientCardPage({ params, searchParams }: PageProps
     : { data: null, error: null };
   if (error) throw error;
   const client: ClientCardRow | null = data;
+  const now = new Date();
+  const sessions = client ? await readSessions(viewer.supabase, client.id, now) : null;
 
   return (
     <>
@@ -86,6 +118,7 @@ export default async function ClientCardPage({ params, searchParams }: PageProps
                 />
               </CardContent>
             </Card>
+            {sessions ? <ClientSessionsSection sessions={sessions} ownOnly={!staff} now={now.getTime()} /> : null}
           </>
         ) : (
           <ActionAlerts error={staff ? CARD_NOT_FOUND : NO_ACCESS_TO_CLIENT} />
