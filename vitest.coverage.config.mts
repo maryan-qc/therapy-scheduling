@@ -28,6 +28,7 @@ const FLOORED: string[] = [
   "holds/schedule",
   "holds/status",
   "holds/types",
+  "live-refresh", // живе оновлення сторінок (ADR 0003)
 ];
 // Фігурні дужки glob розкриваються лише з комою всередині, тож один файл пишемо без них.
 const FLOORED_GLOB = FLOORED.length === 1 ? `src/lib/${FLOORED[0]}.ts` : `src/lib/{${FLOORED.join(",")}}.ts`;
