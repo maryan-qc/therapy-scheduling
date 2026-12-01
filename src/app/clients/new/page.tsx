@@ -16,6 +16,20 @@ import { requireViewer } from "@/lib/supabase/viewer";
 import { requestIntakeDraft } from "../actions";
 import { ClientCardForm } from "./card-form";
 
+/** Автозбережена чернетка за id з адреси (RLS client_drafts_select_staff); немає чи не видно — null. */
+async function loadDraft(
+  supabase: Awaited<ReturnType<typeof requireViewer>>["supabase"],
+  id: string | null,
+): Promise<ClientDraftRow | null> {
+  if (!id) return null;
+  const { data } = await supabase
+    .from("client_drafts")
+    .select(CLIENT_DRAFT_COLUMNS)
+    .eq("id", id)
+    .maybeSingle<ClientDraftRow>();
+  return data;
+}
+
 // Нова картка клієнта з анкети — лише планувальник і адміністратор; терапевт бачить відмову без форми й без панелі
 // чернетки (AC-CARD-06, AC-INTAKE-09).
 // Ту саму перевірку робить і дія createClientCard: сторінка — лише зручність.
@@ -25,16 +39,7 @@ export default async function NewClientCardPage(props?: PageProps<"/clients/new"
   const viewer = await requireViewer();
   const forbidden = cardRoleError(viewer.role);
   const query = (await props?.searchParams) ?? {};
-  const draftId = forbidden ? null : draftIdOrNull(query.draft);
-  const draft = draftId
-    ? (
-        await viewer.supabase
-          .from("client_drafts")
-          .select(CLIENT_DRAFT_COLUMNS)
-          .eq("id", draftId)
-          .maybeSingle<ClientDraftRow>()
-      ).data
-    : null;
+  const draft = await loadDraft(viewer.supabase, forbidden ? null : draftIdOrNull(query.draft));
 
   return (
     <>

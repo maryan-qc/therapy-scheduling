@@ -45,6 +45,31 @@ function DraftBadge() {
   );
 }
 
+/** Рядок картки клієнта: ім'я — посилання на сторінку картки; поля анкети або «Not provided». */
+function ClientRow({ client }: { client: ClientCardRow }) {
+  const child = client.client_type === "child";
+  return (
+    <TableRow data-testid="client-row">
+      <TableCell>
+        <Link href={`/clients/${client.id}`} className="font-medium underline-offset-3 hover:underline">
+          {client.name}
+        </Link>
+      </TableCell>
+      <TableCell>{clientTypeLabel(client.client_type)}</TableCell>
+      <TableCell className="tabular-nums">
+        <Value>{client.date_of_birth}</Value>
+      </TableCell>
+      <TableCell>
+        <Value>{client.session_language}</Value>
+      </TableCell>
+      <TableCell>{child ? <span className="text-muted-foreground">—</span> : <Value>{client.email}</Value>}</TableCell>
+      <TableCell>
+        {child ? `${client.guardian_name} (${client.guardian_email})` : <span className="text-muted-foreground">—</span>}
+      </TableCell>
+    </TableRow>
+  );
+}
+
 /** Рядок чернетки (ADR 0003): над картками, з позначкою «Draft»; відкрити — форма нової картки з цією чернеткою. */
 function DraftRow({ draft }: { draft: ClientDraftRow }) {
   const child = draft.client_type === "child";
@@ -172,34 +197,7 @@ export default async function ClientsPage(props?: PageProps<"/clients">) {
                   <DraftRow key={draft.id} draft={draft} />
                 ))}
                 {clients.map((client) => (
-                  <TableRow key={client.id} data-testid="client-row">
-                    <TableCell>
-                      <Link href={`/clients/${client.id}`} className="font-medium underline-offset-3 hover:underline">
-                        {client.name}
-                      </Link>
-                    </TableCell>
-                    <TableCell>{clientTypeLabel(client.client_type)}</TableCell>
-                    <TableCell className="tabular-nums">
-                      <Value>{client.date_of_birth}</Value>
-                    </TableCell>
-                    <TableCell>
-                      <Value>{client.session_language}</Value>
-                    </TableCell>
-                    <TableCell>
-                      {client.client_type === "child" ? (
-                        <span className="text-muted-foreground">—</span>
-                      ) : (
-                        <Value>{client.email}</Value>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      {client.client_type === "child" ? (
-                        `${client.guardian_name} (${client.guardian_email})`
-                      ) : (
-                        <span className="text-muted-foreground">—</span>
-                      )}
-                    </TableCell>
-                  </TableRow>
+                  <ClientRow key={client.id} client={client} />
                 ))}
               </TableBody>
             </Table>
