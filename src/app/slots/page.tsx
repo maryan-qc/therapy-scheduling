@@ -142,7 +142,7 @@ export default async function SlotsPage({ searchParams }: PageProps<"/slots">) {
           {clientQuery
             ? `Clients matching «${clientQuery}»: ${clients.length}. `
             : "Find a client by name or email; a child — also by the guardian's email. "}
-          <Link href="/clients/new" className="underline underline-offset-3 hover:text-foreground">
+          <Link prefetch={false} href="/clients/new" className="underline underline-offset-3 hover:text-foreground">
             New client card
           </Link>
         </p>

@@ -90,7 +90,7 @@ export default async function HoldsPage({ searchParams }: PageProps<"/holds">) {
             title="No holds."
             hint={
               <>
-                Hold a free slot on the <Link href="/slots">Slots</Link> page.
+                Hold a free slot on the <Link prefetch={false} href="/slots">Slots</Link> page.
               </>
             }
           />

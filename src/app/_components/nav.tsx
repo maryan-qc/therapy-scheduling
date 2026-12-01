@@ -26,7 +26,7 @@ function NavLink({
 }) {
   const active = href === current;
   return (
-    <Link
+    <Link prefetch={false}
       href={href}
       aria-current={active ? "page" : undefined}
       className={buttonVariants({ variant: active ? "secondary" : "ghost", size: "sm" })}

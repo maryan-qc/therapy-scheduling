@@ -206,7 +206,7 @@ export function ClientCardForm({
               )}
               Create client card
             </Button>
-            <Link href="/clients" className={buttonVariants({ variant: "ghost" })}>
+            <Link prefetch={false} href="/clients" className={buttonVariants({ variant: "ghost" })}>
               Cancel
             </Link>
           </div>

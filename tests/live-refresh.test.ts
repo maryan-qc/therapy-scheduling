@@ -1,5 +1,8 @@
 // Живе оновлення сторінок (src/lib/live-refresh.ts, ADR 0003): плановий цикл і повернення у вкладку на підставному
-// середовищі браузера — без DOM і без моків модулів; час — фальшиві таймери Vitest.
+// середовищі браузера — без DOM і без моків модулів; час — фальшиві таймери Vitest. Плюс запобіжник: жодне посилання
+// застосунку не робить prefetch, бо кожне оновлення сторінки заново підвантажувало б усі видимі посилання.
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LIVE_REFRESH_GAP_MS, LIVE_REFRESH_MS, startLiveRefresh, type LiveRefreshEnv } from "@/lib/live-refresh";
 
@@ -109,6 +112,21 @@ describe("живе оновлення сторінок", () => {
     browser.comeBack();
 
     expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("жодне посилання застосунку не робить prefetch: інакше кожне оновлення заново підвантажує всі видимі посилання", () => {
+    // Заміряно на проді 01.12: з prefetch одне оновлення /clients тягнуло ще 22 запити посилань (ADR 0003).
+    const files = (dir: string): string[] =>
+      readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
+        entry.isDirectory() ? files(path.join(dir, entry.name)) : entry.name.endsWith(".tsx") ? [path.join(dir, entry.name)] : [],
+      );
+    const withPrefetch = files("src/app").filter((file) =>
+      /<Link(?=[\s>])(?!\s+prefetch=\{false\})/.test(readFileSync(file, "utf8")),
+    );
+    const links = files("src/app").filter((file) => readFileSync(file, "utf8").includes("<Link prefetch={false}"));
+
+    expect(withPrefetch).toEqual([]);
+    expect(links.length).toBeGreaterThan(0); // перевірка справді бачить посилання застосунку
   });
 
   it("зупинка прибирає таймер і підписки: після неї жодних оновлень", () => {
