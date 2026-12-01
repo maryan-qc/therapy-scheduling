@@ -271,7 +271,7 @@ describe("сторінки: список із чернетками й продо
 
     const html = renderToStaticMarkup(await NewClientCardPage({ searchParams: Promise.resolve({ draft: DRAFT_ID }) } as never));
 
-    expect(html).toContain(CONTINUING_DRAFT.replace("'", "&#x27;"));
+    expect(html).toContain(CONTINUING_DRAFT.replaceAll("'", "&#x27;"));
     expect(html).toContain(`name="draft_id" value="${DRAFT_ID}"`);
     expect(html).toContain('value="Client Ten"');
     expect(html).toContain('value="client10@example.test"');
