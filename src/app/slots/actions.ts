@@ -9,23 +9,30 @@ import { requireViewer } from "@/lib/supabase/viewer";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
- * Повертаємось на сторінку, з якої прийшла форма (слоти дня або список утримань), з кодом результату в адресі.
- * Після успіху — ще й id рядка, який змінила дія (поле changed форми): сторінка коротко його підсвічує.
+ * Повертаємось на сторінку, з якої прийшла форма (слоти дня, список утримань або картка клієнта, де теж можна
+ * підтвердити утримання), з кодом результату в адресі. Після успіху — ще й id рядка, який змінила дія (поле changed
+ * форми): сторінка коротко його підсвічує.
  */
 const LOCAL = "http://local";
 const BACK_PATHS = ["/slots", "/holds"];
+const CLIENT_CARD = /^\/clients\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Своя сторінка, на яку можна повернутись: рівно /slots, /holds чи картка клієнта /clients/<uuid>. */
+const isBackPage = (url: URL) =>
+  url.origin === LOCAL && (BACK_PATHS.includes(url.pathname) || CLIENT_CARD.test(url.pathname));
 
 function backTo(formData: FormData, key: "error" | "ok", code: string): string {
   // Перевіряємо вже розібрану адресу — те саме значення, що піде в redirect: «/slots/../..//evil.example» чи
-  // «%2e%2e» після нормалізації стали б чужим сайтом. Дозволено лише свій origin і рівно /slots чи /holds.
-  // Адреса, яку new URL не розбирає (наприклад, «http://["), — теж /slots, а не виняток після запису в базу.
+  // «%2e%2e» після нормалізації стали б чужим сайтом. Дозволено лише свій origin і рівно /slots, /holds чи картку
+  // клієнта /clients/<uuid>. Адреса, яку new URL не розбирає (наприклад, «http://["), — теж /slots, а не виняток
+  // після запису в базу.
   let url: URL;
   try {
     url = new URL(String(formData.get("back") ?? "") || "/slots", LOCAL);
   } catch {
     url = new URL("/slots", LOCAL);
   }
-  if (url.origin !== LOCAL || !BACK_PATHS.includes(url.pathname)) url = new URL("/slots", LOCAL);
+  if (!isBackPage(url)) url = new URL("/slots", LOCAL);
   url.searchParams.delete("error");
   url.searchParams.delete("ok");
   url.searchParams.delete("changed");

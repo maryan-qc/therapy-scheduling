@@ -48,9 +48,9 @@ vi.mock("next/navigation", () => ({ redirect: vi.fn(), useRouter: () => ({ refre
 
 const { default: ClientCardPage } = await import("@/app/clients/[id]/page");
 
-const cardPage = async () =>
+const cardPage = async (query: Record<string, string> = {}) =>
   renderToStaticMarkup(
-    await ClientCardPage({ params: Promise.resolve({ id: CLIENT_ID }), searchParams: Promise.resolve({}) } as never),
+    await ClientCardPage({ params: Promise.resolve({ id: CLIENT_ID }), searchParams: Promise.resolve(query) } as never),
   );
 
 const CLIENT = {
@@ -81,6 +81,16 @@ function holdRow(id: string, therapistId: string, date: string, time: string, co
       starts_at: at(date, time),
       ends_at: new Date(new Date(at(date, time)).getTime() + 60 * 60_000).toISOString(),
     },
+  };
+}
+
+/** Ще активне утримання (створене годину тому, діє ще 23 години) на майбутній слот — у Upcoming воно «Held». */
+function heldRow(id: string, date: string, time: string) {
+  const now = Date.now();
+  return {
+    ...holdRow(id, "therapist-1", date, time, false),
+    created_at: new Date(now - 60 * 60_000).toISOString(),
+    expires_at: new Date(now + 23 * 60 * 60_000).toISOString(),
   };
 }
 
@@ -152,5 +162,52 @@ describe("прийоми клієнта на сторінці картки", () 
 
     expect(page).not.toContain("Sessions");
     expect(mocks.calls.some((call) => call.startsWith("holds."))).toBe(false);
+  });
+});
+
+describe("підтвердження утримання з картки клієнта", () => {
+  beforeEach(() => {
+    mocks.rows.holds = [heldRow("h-held", "2099-01-06", "09:00"), holdRow("h2", "therapist-2", "2099-01-05", "10:00", true)];
+  });
+
+  it("планувальник бачить «Confirm» лише в рядку «Held» — з id утримання й поверненням на цю картку", async () => {
+    const page = await cardPage();
+
+    expect(page).toContain(">Action<");
+    expect(page.match(/name="hold_id"/g)).toHaveLength(1);
+    expect(page).toContain('name="hold_id" value="h-held"');
+    expect(page).toContain(`name="back" value="/clients/${CLIENT_ID}"`);
+    expect(page).toContain("Confirm");
+  });
+
+  it("адміністратор теж може підтвердити з картки", async () => {
+    mocks.role = "admin";
+
+    expect(await cardPage()).toContain('name="hold_id" value="h-held"');
+  });
+
+  it("терапевт кнопки «Confirm» не бачить: підтверджують лише планувальник і адміністратор", async () => {
+    mocks.role = "therapist";
+    mocks.rows.therapists = [{ id: "therapist-1", name: "Therapist One" }];
+
+    const page = await cardPage();
+
+    expect(page).toContain("Held");
+    expect(page).not.toContain('name="hold_id"');
+    expect(page).not.toContain(">Action<");
+  });
+
+  it("після підтвердження картка показує результат дії: «Hold confirmed.» або відмову бази", async () => {
+    expect(await cardPage({ ok: "confirm.OK" })).toContain("Hold confirmed.");
+
+    const refused = await cardPage({ error: "confirm.HOLD_EXPIRED" });
+    expect(refused).toContain("This hold has expired. Hold the slot again.");
+    expect(refused).not.toContain("Hold confirmed.");
+  });
+
+  it("невідомий код у ?error= не показує жодного повідомлення", async () => {
+    const page = await cardPage({ error: "confirm.SOMETHING_ELSE" });
+
+    expect(page).not.toContain('role="alert"');
   });
 });
