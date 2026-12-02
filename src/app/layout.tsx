@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { cookies } from "next/headers";
+import { readTheme, THEME_COOKIE, themeAttribute } from "@/lib/theme";
 import { LiveRefresh } from "./_components/live-refresh";
 import "./globals.css";
 
@@ -18,10 +20,14 @@ export const metadata: Metadata = {
   description: "Slot holds and therapist schedules for a therapy practice",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+// Тема з cookie, яку ставить перемикач у шапці (ADR 0005): атрибут data-theme на <html> рендерить уже сервер, тож
+// вибрана тема є з першого кадру. Для System атрибута немає — діє prefers-color-scheme.
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const theme = readTheme((await cookies()).get(THEME_COOKIE)?.value);
   return (
     <html
       lang="en"
+      data-theme={themeAttribute(theme)}
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
