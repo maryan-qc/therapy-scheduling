@@ -14,10 +14,12 @@ import {
 } from "@/lib/clients/card";
 import { INSURANCE_MESSAGES, INSURANCE_SAVED, type InsuranceErrorCode } from "@/lib/clients/insurance";
 import { buildClientSessions, type ClientSessions } from "@/lib/holds/client-sessions";
+import { CONFIRM_MESSAGES } from "@/lib/holds/messages";
 import { isStaff, splitHoldRows } from "@/lib/holds/types";
 import { allRows } from "@/lib/supabase/all-rows";
 import { requireViewer } from "@/lib/supabase/viewer";
 import { setInsuranceStatus } from "@/app/clients/actions";
+import { confirmHold } from "@/app/slots/actions";
 import { ClientSessionsSection } from "./client-sessions";
 import { InsuranceSection } from "./insurance-section";
 
@@ -51,8 +53,20 @@ async function readSessions(supabase: Supabase, clientId: string): Promise<{ ses
   return { sessions: buildClientSessions(holds, slots, therapists, now), now: now.getTime() };
 }
 
-// Результат дії з адреси (?ok=): тексти — з AC.
-const OK_MESSAGES: Record<string, string> = { created: "Client created.", insurance: INSURANCE_SAVED };
+// Результат дії з адреси (?ok= / ?error=): тексти — з AC. Підтвердження з розділу Sessions повертає сюди ті самі коди,
+// що й на /slots і /holds (confirm.<код функції бази confirm_hold>).
+const CONFIRM_RESULTS: Record<string, string> = Object.fromEntries(
+  Object.entries(CONFIRM_MESSAGES).map(([code, text]) => [`confirm.${code}`, text]),
+);
+const OK_MESSAGES: Record<string, string> = {
+  created: "Client created.",
+  insurance: INSURANCE_SAVED,
+  "confirm.OK": CONFIRM_MESSAGES.OK,
+};
+const errorMessage = (code: unknown): string | undefined =>
+  typeof code !== "string" || code === "confirm.OK"
+    ? undefined
+    : (INSURANCE_MESSAGES[code as InsuranceErrorCode] ?? CONFIRM_RESULTS[code]);
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -62,6 +76,36 @@ function Field({ label, value }: { label: string; value: string | null }) {
       <dt className="text-muted-foreground">{label}</dt>
       <dd>{value ?? <span className="text-muted-foreground">{NOT_PROVIDED}</span>}</dd>
     </>
+  );
+}
+
+/** Дані анкети й статус страхування — одна сутність, одна Card (DESIGN.md, розділ 5). */
+function ClientDetails({ client, staff }: { client: ClientCardRow; staff: boolean }) {
+  return (
+    <Card className="max-w-2xl">
+      <CardHeader>
+        <CardTitle>
+          <h1 className="text-xl font-semibold tracking-tight">{client.name}</h1>
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 text-sm" data-testid="client-card">
+          <Field label="Type" value={clientTypeLabel(client.client_type)} />
+          <Field label="Name" value={client.name} />
+          <Field label="Date of birth" value={client.date_of_birth} />
+          <Field label="Session language" value={client.session_language} />
+          {client.client_type === "child" ? (
+            <>
+              <Field label="Guardian name" value={client.guardian_name} />
+              <Field label="Guardian email" value={client.guardian_email} />
+            </>
+          ) : (
+            <Field label="Email" value={client.email} />
+          )}
+        </dl>
+        <InsuranceSection clientId={client.id} status={client.insurance_status} canEdit={staff} action={setInsuranceStatus} />
+      </CardContent>
+    </Card>
   );
 }
 
@@ -90,38 +134,16 @@ export default async function ClientCardPage({ params, searchParams }: PageProps
         </Link>
         {client ? (
           <>
-            <ActionAlerts ok={OK_MESSAGES[String(query.ok)]} error={INSURANCE_MESSAGES[query.error as InsuranceErrorCode]} />
-            <Card className="max-w-2xl">
-              <CardHeader>
-                <CardTitle>
-                  <h1 className="text-xl font-semibold tracking-tight">{client.name}</h1>
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 text-sm" data-testid="client-card">
-                  <Field label="Type" value={clientTypeLabel(client.client_type)} />
-                  <Field label="Name" value={client.name} />
-                  <Field label="Date of birth" value={client.date_of_birth} />
-                  <Field label="Session language" value={client.session_language} />
-                  {client.client_type === "child" ? (
-                    <>
-                      <Field label="Guardian name" value={client.guardian_name} />
-                      <Field label="Guardian email" value={client.guardian_email} />
-                    </>
-                  ) : (
-                    <Field label="Email" value={client.email} />
-                  )}
-                </dl>
-                <InsuranceSection
-                  clientId={client.id}
-                  status={client.insurance_status}
-                  canEdit={staff}
-                  action={setInsuranceStatus}
-                />
-              </CardContent>
-            </Card>
+            <ActionAlerts ok={OK_MESSAGES[String(query.ok)]} error={errorMessage(query.error)} />
+            <ClientDetails client={client} staff={staff} />
             {sessions ? (
-              <ClientSessionsSection sessions={sessions.sessions} ownOnly={!staff} now={sessions.now} />
+              <ClientSessionsSection
+                sessions={sessions.sessions}
+                ownOnly={!staff}
+                now={sessions.now}
+                // Підтверджують лише планувальник і адміністратор; терапевту кнопки немає (AC-HOLD-14).
+                confirm={staff ? { action: confirmHold, back: `/clients/${client.id}` } : undefined}
+              />
             ) : null}
           </>
         ) : (

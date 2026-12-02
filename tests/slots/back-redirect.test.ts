@@ -32,6 +32,11 @@ const HOSTILE_BACKS = [
   "//evil.example",
   "/slotsevil",
   "/holds/../admin",
+  // Картка клієнта дозволена лише рівно як /clients/<uuid>: усе інше — назад на /slots.
+  `/clients/${CLIENT}/../..//evil.example`,
+  "/clients/not-a-uuid",
+  `/clients/${CLIENT}/edit`,
+  `//evil.example/clients/${CLIENT}`,
   // new URL() цього не розбирає (TypeError): дія не має падати після запису в базу — теж повернення на /slots.
   "http://[",
 ];
@@ -152,5 +157,19 @@ describe("confirmHold: повернення після підтвердженн�
     expect(url.pathname).toBe("/slots");
     expect(url.searchParams.get("day")).toBe("2026-11-20");
     expect(url.searchParams.get("therapist")).toBe(THERAPIST);
+  });
+
+  it("AC-HOLD-12: підтвердження з картки клієнта повертає на ту саму картку /clients/<uuid> з результатом", async () => {
+    mocks.rpc.mockResolvedValue({ data: { code: "OK" }, error: null });
+    const ok = new URL(await redirectedTo(confirmHold, confirmForm(`/clients/${CLIENT}`)), "http://local");
+    expect(ok.origin).toBe("http://local");
+    expect(ok.pathname).toBe(`/clients/${CLIENT}`);
+    expect(ok.searchParams.get("ok")).toBe("confirm.OK");
+
+    mocks.redirect.mockClear();
+    mocks.rpc.mockResolvedValue({ data: { code: "HOLD_EXPIRED" }, error: null });
+    const refused = new URL(await redirectedTo(confirmHold, confirmForm(`/clients/${CLIENT}`)), "http://local");
+    expect(refused.pathname).toBe(`/clients/${CLIENT}`);
+    expect(refused.searchParams.get("error")).toBe("confirm.HOLD_EXPIRED");
   });
 });
