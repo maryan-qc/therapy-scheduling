@@ -5,11 +5,15 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { readTheme, THEME_CHOICES, THEME_LABEL, themeAttribute, themeCookie, type ThemeChoice } from "@/lib/theme";
 
-const CHANGED = "themechange";
-
+/**
+ * Стежимо за самим атрибутом data-theme на <html>, а не за власною подією: його змінює і цей перемикач, і живе
+ * оновлення сторінки, коли тему вибрали в іншій вкладці (сервер віддає нове значення з cookie). Так підпис перемикача
+ * завжди збігається з темою, яку видно.
+ */
 function subscribe(onChange: () => void) {
-  window.addEventListener(CHANGED, onChange);
-  return () => window.removeEventListener(CHANGED, onChange);
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  return () => observer.disconnect();
 }
 
 /** Поточний вибір — з атрибута <html>, який поставив сервер із cookie (або цей перемикач). */
@@ -21,7 +25,6 @@ function choose(choice: ThemeChoice) {
   const attribute = themeAttribute(choice);
   if (attribute) document.documentElement.dataset.theme = attribute;
   else delete document.documentElement.dataset.theme;
-  window.dispatchEvent(new Event(CHANGED));
 }
 
 /**
