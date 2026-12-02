@@ -2,6 +2,7 @@ import { CalendarDaysIcon, CalendarRangeIcon, HourglassIcon, LogOutIcon, UsersIc
 import Link from "next/link";
 import type * as React from "react";
 import { Brand } from "@/app/_components/brand";
+import { ThemeToggle } from "@/app/_components/theme-toggle";
 import { signOut } from "@/app/login/actions";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -67,6 +68,7 @@ export function Nav({ email, role, current }: { email: string | null; role: Role
           <span className="truncate">{email ?? "—"}</span>
           <Badge variant="outline">{role ? ROLE_LABEL[role] : "No role"}</Badge>
         </span>
+        <ThemeToggle />
         <form action={signOut}>
           <SubmitButton variant="ghost" size="sm" icon={<LogOutIcon aria-hidden="true" data-icon="inline-start" />}>
             Sign out
