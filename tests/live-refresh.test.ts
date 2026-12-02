@@ -3,8 +3,42 @@
 // застосунку не робить prefetch, бо кожне оновлення сторінки заново підвантажувало б усі видимі посилання.
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
+import ts from "typescript";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LIVE_REFRESH_GAP_MS, LIVE_REFRESH_MS, startLiveRefresh, type LiveRefreshEnv } from "@/lib/live-refresh";
+
+/** Усі .tsx під теками застосунку. */
+function tsxFiles(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
+    entry.isDirectory() ? tsxFiles(path.join(dir, entry.name)) : entry.name.endsWith(".tsx") ? [path.join(dir, entry.name)] : [],
+  );
+}
+
+/**
+ * Посилання `<Link>` у коді TSX: скільки їх усього і скільки без явного `prefetch={false}`. Порядок атрибутів не
+ * важливий: перевіряємо сам атрибут у відкривному тегу, а не текст поруч із `<Link`.
+ */
+function linkPrefetch(code: string, fileName = "inline.tsx"): { links: number; prefetching: number } {
+  const source = ts.createSourceFile(fileName, code, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const result = { links: 0, prefetching: 0 };
+  const visit = (node: ts.Node) => {
+    if ((ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) && node.tagName.getText(source) === "Link") {
+      result.links += 1;
+      const prefetch = node.attributes.properties.find(
+        (attribute) => ts.isJsxAttribute(attribute) && attribute.name.getText(source) === "prefetch",
+      );
+      const initializer = prefetch && ts.isJsxAttribute(prefetch) ? prefetch.initializer : undefined;
+      const disabled =
+        initializer !== undefined &&
+        ts.isJsxExpression(initializer) &&
+        initializer.expression?.kind === ts.SyntaxKind.FalseKeyword;
+      if (!disabled) result.prefetching += 1;
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+  return result;
+}
 
 /** Браузер, у якому тест сам вирішує, чи видно вкладку, чи є мережа й чи людина щось вводить. */
 function fakeBrowser() {
@@ -116,17 +150,19 @@ describe("живе оновлення сторінок", () => {
 
   it("жодне посилання застосунку не робить prefetch: інакше кожне оновлення заново підвантажує всі видимі посилання", () => {
     // Заміряно на проді 01.12: з prefetch одне оновлення /clients тягнуло ще 22 запити посилань (ADR 0003).
-    const files = (dir: string): string[] =>
-      readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
-        entry.isDirectory() ? files(path.join(dir, entry.name)) : entry.name.endsWith(".tsx") ? [path.join(dir, entry.name)] : [],
-      );
-    const withPrefetch = files("src/app").filter((file) =>
-      /<Link(?=[\s>])(?!\s+prefetch=\{false\})/.test(readFileSync(file, "utf8")),
-    );
-    const links = files("src/app").filter((file) => readFileSync(file, "utf8").includes("<Link prefetch={false}"));
+    const checked = tsxFiles("src/app").map((file) => ({ file, ...linkPrefetch(readFileSync(file, "utf8"), file) }));
 
-    expect(withPrefetch).toEqual([]);
-    expect(links.length).toBeGreaterThan(0); // перевірка справді бачить посилання застосунку
+    expect(checked.filter((entry) => entry.prefetching > 0).map((entry) => entry.file)).toEqual([]);
+    // Перевірка справді бачить посилання застосунку, а не порожній набір.
+    expect(checked.reduce((sum, entry) => sum + entry.links, 0)).toBeGreaterThan(0);
+  });
+
+  it("перевірка посилань не залежить від порядку атрибутів і ловить посилання без prefetch={false}", () => {
+    expect(linkPrefetch('const a = <Link href="/x" prefetch={false}>x</Link>;')).toEqual({ links: 1, prefetching: 0 });
+    expect(linkPrefetch('const a = <Link prefetch={false} href="/x">x</Link>;')).toEqual({ links: 1, prefetching: 0 });
+    expect(linkPrefetch('const a = <Link href="/x">x</Link>;')).toEqual({ links: 1, prefetching: 1 });
+    expect(linkPrefetch('const a = <Link href="/x" prefetch>x</Link>;')).toEqual({ links: 1, prefetching: 1 });
+    expect(linkPrefetch('const a = <Link href="/x" prefetch={true} />;')).toEqual({ links: 1, prefetching: 1 });
   });
 
   it("зупинка прибирає таймер і підписки: після неї жодних оновлень", () => {
