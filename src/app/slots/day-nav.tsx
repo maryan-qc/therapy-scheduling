@@ -23,18 +23,18 @@ export function DayNav({
   const link = buttonVariants({ variant: "outline", size: "sm" });
   return (
     <nav aria-label="Days" className="flex flex-wrap items-center gap-2">
-      <Link href={slotsHref(therapistId, addDays(date, -1), client)} className={link}>
+      <Link prefetch={false} href={slotsHref(therapistId, addDays(date, -1), client)} className={link}>
         <ChevronLeftIcon aria-hidden="true" data-icon="inline-start" />
         Previous day
       </Link>
-      <Link
+      <Link prefetch={false}
         href={slotsHref(therapistId, today, client)}
         aria-current={date === today ? "date" : undefined}
         className={buttonVariants({ variant: date === today ? "secondary" : "outline", size: "sm" })}
       >
         Today
       </Link>
-      <Link href={slotsHref(therapistId, addDays(date, 1), client)} className={link}>
+      <Link prefetch={false} href={slotsHref(therapistId, addDays(date, 1), client)} className={link}>
         Next day
         <ChevronRightIcon aria-hidden="true" data-icon="inline-end" />
       </Link>

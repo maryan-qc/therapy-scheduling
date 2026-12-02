@@ -51,7 +51,7 @@ function ClientRow({ client }: { client: ClientCardRow }) {
   return (
     <TableRow data-testid="client-row">
       <TableCell>
-        <Link href={`/clients/${client.id}`} className="font-medium underline-offset-3 hover:underline">
+        <Link prefetch={false} href={`/clients/${client.id}`} className="font-medium underline-offset-3 hover:underline">
           {client.name}
         </Link>
       </TableCell>
@@ -80,7 +80,7 @@ function DraftRow({ draft }: { draft: ClientDraftRow }) {
             прокрутки й обрізаних кнопок на ширині 1280). */}
         <div className="flex flex-col items-start gap-1.5">
           <div className="flex flex-wrap items-center gap-2">
-            <Link
+            <Link prefetch={false}
               href={`/clients/new?draft=${draft.id}`}
               className="font-medium italic underline-offset-3 hover:underline"
             >
@@ -89,7 +89,7 @@ function DraftRow({ draft }: { draft: ClientDraftRow }) {
             <DraftBadge />
           </div>
           <div className="flex items-center gap-1">
-            <Link href={`/clients/new?draft=${draft.id}`} className={buttonVariants({ variant: "outline", size: "xs" })}>
+            <Link prefetch={false} href={`/clients/new?draft=${draft.id}`} className={buttonVariants({ variant: "outline", size: "xs" })}>
               Continue
             </Link>
             <form action={discardClientDraft}>
@@ -162,7 +162,7 @@ export default async function ClientsPage(props?: PageProps<"/clients">) {
         <div className="flex flex-wrap items-center justify-between gap-4">
           <h1 className="text-xl font-semibold tracking-tight">{staff ? "Clients" : "My clients"}</h1>
           {staff ? (
-            <Link href="/clients/new" className={buttonVariants()}>
+            <Link prefetch={false} href="/clients/new" className={buttonVariants()}>
               <UserPlusIcon aria-hidden="true" data-icon="inline-start" />
               New client card
             </Link>

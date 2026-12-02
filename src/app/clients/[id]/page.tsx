@@ -84,7 +84,7 @@ export default async function ClientCardPage({ params, searchParams }: PageProps
     <>
       <Nav email={viewer.email} role={viewer.role} current="/clients" />
       <main className="mx-auto flex w-full max-w-content flex-1 flex-col gap-6 px-6 py-6">
-        <Link href="/clients" className={buttonVariants({ variant: "ghost", size: "sm", className: "self-start" })}>
+        <Link prefetch={false} href="/clients" className={buttonVariants({ variant: "ghost", size: "sm", className: "self-start" })}>
           <ArrowLeftIcon aria-hidden="true" data-icon="inline-start" />
           {staff ? "Clients" : "My clients"}
         </Link>
