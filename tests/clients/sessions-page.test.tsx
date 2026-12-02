@@ -170,7 +170,7 @@ describe("підтвердження утримання з картки кліє
     mocks.rows.holds = [heldRow("h-held", "2099-01-06", "09:00"), holdRow("h2", "therapist-2", "2099-01-05", "10:00", true)];
   });
 
-  it("планувальник бачить «Confirm» лише в рядку «Held» — з id утримання й поверненням на цю картку", async () => {
+  it("AC-HOLD-12: планувальник підтверджує з картки — «Confirm» лише в рядку «Held», з id утримання й поверненням на картку", async () => {
     const page = await cardPage();
 
     expect(page).toContain(">Action<");
@@ -180,13 +180,13 @@ describe("підтвердження утримання з картки кліє
     expect(page).toContain("Confirm");
   });
 
-  it("адміністратор теж може підтвердити з картки", async () => {
+  it("AC-HOLD-19: адміністратор теж підтверджує з картки, так само як планувальник", async () => {
     mocks.role = "admin";
 
     expect(await cardPage()).toContain('name="hold_id" value="h-held"');
   });
 
-  it("терапевт кнопки «Confirm» не бачить: підтверджують лише планувальник і адміністратор", async () => {
+  it("AC-HOLD-14: терапевт кнопки «Confirm» у картці не бачить — підтверджують лише планувальник і адміністратор", async () => {
     mocks.role = "therapist";
     mocks.rows.therapists = [{ id: "therapist-1", name: "Therapist One" }];
 
@@ -197,10 +197,16 @@ describe("підтвердження утримання з картки кліє
     expect(page).not.toContain(">Action<");
   });
 
-  it("після підтвердження картка показує результат дії: «Hold confirmed.» або відмову бази", async () => {
-    expect(await cardPage({ ok: "confirm.OK" })).toContain("Hold confirmed.");
+  it("AC-HOLD-12: після підтвердження з картки вона показує «Hold confirmed.»", async () => {
+    const page = await cardPage({ ok: "confirm.OK" });
 
+    expect(page).toContain("Hold confirmed.");
+    expect(page).not.toContain('role="alert"');
+  });
+
+  it("AC-HOLD-13: прострочене утримання не підтверджується — картка показує «This hold has expired. Hold the slot again.»", async () => {
     const refused = await cardPage({ error: "confirm.HOLD_EXPIRED" });
+
     expect(refused).toContain("This hold has expired. Hold the slot again.");
     expect(refused).not.toContain("Hold confirmed.");
   });
