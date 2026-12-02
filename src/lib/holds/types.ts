@@ -28,6 +28,25 @@ export interface HoldRow {
   released_at: string | null;
 }
 
+/**
+ * Рядки утримань з вкладеним слотом (select … slots!inner(…)) — окремо утримання й слоти, як їх приймають модулі
+ * зрізу 1 (buildHoldsList, buildClientSessions).
+ */
+export function splitHoldRows(rows: readonly (HoldRow & { slots: SlotRow })[]): { holds: HoldRow[]; slots: SlotRow[] } {
+  return {
+    holds: rows.map(({ id, slot_id, client_id, created_at, expires_at, confirmed_at, released_at }) => ({
+      id,
+      slot_id,
+      client_id,
+      created_at,
+      expires_at,
+      confirmed_at,
+      released_at,
+    })),
+    slots: rows.map((row) => row.slots),
+  };
+}
+
 export interface ClientRow {
   id: string;
   name: string;
